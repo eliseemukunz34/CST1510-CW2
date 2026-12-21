@@ -1,3 +1,4 @@
+
 import sqlite3
 
 # Create the database
@@ -14,7 +15,21 @@ def create_database():
         )
     """)
 
+    # Create favourites table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS favourites (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            player_name TEXT NOT NULL,
+            note TEXT,
+            UNIQUE(username, player_name)
+        )
+    """)
+
+    # Save changes
     connection.commit()
+
+    # Close the database connection
     connection.close()
 
 
