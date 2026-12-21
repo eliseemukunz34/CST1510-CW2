@@ -4,6 +4,7 @@ from data_loader import load_data
 from auth import register_user, login_user
 from player import Player
 from database import create_database
+from team import Team
 from favourites import (
     add_favourite,
     get_favourites,
@@ -291,7 +292,89 @@ else:
 
         st.bar_chart(comparison, stack=False)
 
+# ==========================================
+# TEAM ANALYSIS
+# ==========================================
 
+st.divider()
+st.header("Team Analysis")
+
+# Get available teams
+team_names = sorted(
+    players["Team"].dropna().unique().tolist()
+)
+
+if team_names:
+
+    selected_team = st.selectbox(
+        "Select Team for Analysis",
+        team_names
+    )
+
+    # Get players belonging to the selected team
+    team_data = players[
+        players["Team"] == selected_team
+    ]
+
+    # Create Team object
+    team_object = Team(selected_team, team_data)
+
+    st.subheader(selected_team + " Statistics")
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    with col1:
+        st.metric(
+            "Player Records",
+            team_object.total_players()
+        )
+
+    with col2:
+        st.metric(
+            "Average Player Points",
+            team_object.average_points()
+        )
+
+    with col3:
+        st.metric(
+            "Average Player Rebounds",
+            team_object.average_rebounds()
+        )
+
+    with col4:
+        st.metric(
+            "Average Player Assists",
+            team_object.average_assists()
+        )
+
+    # Display top scorer
+    st.write(
+        "Top Scorer:",
+        team_object.top_scorer()
+    )
+
+    # Display team scoring chart
+    st.subheader("Team Scoring Chart")
+
+    team_scorers = team_data.sort_values(
+        "PTS", ascending=False
+    )
+
+    st.bar_chart(
+        team_scorers.set_index("Player")["PTS"]
+    )
+
+    # Display team players
+    st.subheader("Team Players")
+
+    st.dataframe(
+        team_data[
+            ["Player", "Pos", "PTS", "TRB", "AST"]
+        ]
+    )
+
+else:
+    st.warning("No teams available.")
 # ==========================================
 # FAVOURITE PLAYERS - CRUD
 # ==========================================
