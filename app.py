@@ -1,7 +1,9 @@
+
 import pandas as pd
 import streamlit as st
 from data_loader import load_data
 from auth import register_user, login_user
+from player import Player
 
 # Page setup
 st.set_page_config(
@@ -27,14 +29,20 @@ if not st.session_state.logged_in:
 
         st.header("Login")
 
-        username = st.text_input("Username", key="login_username")
+        username = st.text_input(
+            "Username", key="login_username"
+        )
+
         password = st.text_input(
             "Password", type="password", key="login_password"
         )
 
         if st.button("Login"):
 
-            if login_user(username, password):
+            if len(password.encode("utf-8")) > 72:
+                st.error("Incorrect username or password.")
+
+            elif login_user(username, password):
                 st.session_state.logged_in = True
                 st.session_state.username = username
                 st.rerun()
@@ -47,7 +55,9 @@ if not st.session_state.logged_in:
 
         st.header("Create an Account")
 
-        username = st.text_input("Username", key="register_username")
+        username = st.text_input(
+            "Username", key="register_username"
+        )
 
         password = st.text_input(
             "Password", type="password", key="register_password"
@@ -92,7 +102,8 @@ st.title("Basketball Statistics Dashboard")
 st.subheader("NBA 2024-2025 Season")
 
 # Load player data
-data = load_data()
+players = load_data()
+data = players.copy()
 
 # Search and filters
 st.sidebar.header("Filter Players")
@@ -143,57 +154,83 @@ else:
 # Player comparison
 st.header("Compare Players")
 
-players = load_data()
-
 player_names = sorted(players["Player"].unique().tolist())
 
-player1 = st.selectbox("Select First Player", player_names)
-
-player2 = st.selectbox(
-    "Select Second Player", player_names, index=1
-)
-
-# Check if the same player is selected
-if player1 == player2:
-    st.warning("Please select two different players.")
+if len(player_names) < 2:
+    st.warning("At least two players are needed for comparison.")
 
 else:
-    first = players[players["Player"] == player1]
-    second = players[players["Player"] == player2]
 
-    col1, col2 = st.columns(2)
+    player1 = st.selectbox(
+        "Select First Player", player_names
+    )
 
-    # First player statistics
-    with col1:
-        st.subheader(player1)
-        st.metric("Points", first["PTS"].iloc[0])
-        st.metric("Rebounds", first["TRB"].iloc[0])
-        st.metric("Assists", first["AST"].iloc[0])
+    player2 = st.selectbox(
+        "Select Second Player", player_names, index=1
+    )
 
-    # Second player statistics
-    with col2:
-        st.subheader(player2)
-        st.metric("Points", second["PTS"].iloc[0])
-        st.metric("Rebounds", second["TRB"].iloc[0])
-        st.metric("Assists", second["AST"].iloc[0])
+    # Check if the same player is selected
+    if player1 == player2:
+        st.warning("Please select two different players.")
 
-    # Player comparison chart
-    st.subheader("Player Comparison Chart")
+    else:
 
-    comparison = pd.DataFrame({
-        player1: [
-            first["PTS"].iloc[0],
-            first["TRB"].iloc[0],
-            first["AST"].iloc[0]
-        ],
-        player2: [
-            second["PTS"].iloc[0],
-            second["TRB"].iloc[0],
-            second["AST"].iloc[0]
-        ]
-    }, index=["Points", "Rebounds", "Assists"])
+        first = players[players["Player"] == player1].iloc[0]
+        second = players[players["Player"] == player2].iloc[0]
 
-    st.bar_chart(comparison, stack=False)
+        # Create first player object
+        first_player = Player(
+            first["Player"],
+            first["Team"],
+            first["PTS"],
+            first["TRB"],
+            first["AST"]
+        )
+
+        # Create second player object
+        second_player = Player(
+            second["Player"],
+            second["Team"],
+            second["PTS"],
+            second["TRB"],
+            second["AST"]
+        )
+
+        col1, col2 = st.columns(2)
+
+        # First player statistics
+        with col1:
+            st.subheader(first_player.name)
+            st.write("Team:", first_player.team)
+            st.metric("Points", first_player.points)
+            st.metric("Rebounds", first_player.rebounds)
+            st.metric("Assists", first_player.assists)
+
+        # Second player statistics
+        with col2:
+            st.subheader(second_player.name)
+            st.write("Team:", second_player.team)
+            st.metric("Points", second_player.points)
+            st.metric("Rebounds", second_player.rebounds)
+            st.metric("Assists", second_player.assists)
+
+        # Player comparison chart
+        st.subheader("Player Comparison Chart")
+
+        comparison = pd.DataFrame({
+            first_player.name: [
+                first_player.points,
+                first_player.rebounds,
+                first_player.assists
+            ],
+            second_player.name: [
+                second_player.points,
+                second_player.rebounds,
+                second_player.assists
+            ]
+        }, index=["Points", "Rebounds", "Assists"])
+
+        st.bar_chart(comparison, stack=False)
 
 # Data source
 st.caption("Data source: Basketball-Reference.com")
